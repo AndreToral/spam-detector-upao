@@ -1,0 +1,15 @@
+{
+  "modelo": "Logística SGD",
+  "fecha_serializacion": "2026-11-26T16:20:31",
+  "precision_spam": 0.9845,
+  "recall_spam": 0.8881,
+  "f1_spam": 0.9338,
+  "auc_roc": 0.9888,
+  "umbral_decision": 0.5,
+  "dataset": "Gabrielaz/spamspa",
+  "versiones": {
+    "python": "3.13.18",
+    "sklearn": "1.6.1",
+    "joblib": "1.6.0"
+  }
+}
