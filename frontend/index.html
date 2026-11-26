@@ -1,392 +1,806 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Detector de Spam SMS — Grupo 2 UPAO</title>
   <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    :root {
-      --spam:  #e74c3c; --ham:  #27ae60;
-      --azul:  #2c3e50; --gris: #f4f6f8;
-      --borde: #dde1e7; --radio: 10px;
-      --sombra: 0 4px 20px rgba(0,0,0,.08);
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
     }
-    body { font-family:'Segoe UI',system-ui,sans-serif; background:var(--gris); color:var(--azul); min-height:100vh; display:flex; flex-direction:column; align-items:center; }
+
+    :root {
+      --spam: #e74c3c;
+      --ham: #27ae60;
+      --azul: #2c3e50;
+      --gris: #f4f6f8;
+      --borde: #dde1e7;
+      --radio: 10px;
+      --sombra: 0 4px 20px rgba(0, 0, 0, .08);
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--gris);
+      color: var(--azul);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
 
     /* ── Header ── */
-    header { width:100%; background:var(--azul); color:#fff; padding:18px 32px; text-align:center; }
-    header h1 { font-size:1.4rem; font-weight:700; }
-    header p  { font-size:.82rem; opacity:.7; margin-top:3px; }
+    header {
+      width: 100%;
+      background: var(--azul);
+      color: #fff;
+      padding: 18px 32px;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+
+    header p {
+      font-size: .82rem;
+      opacity: .7;
+      margin-top: 3px;
+    }
 
     /* ── Tabs ── */
-    .tabs { display:flex; width:100%; max-width:720px; margin:20px auto 0; gap:4px; padding:0 16px; }
-    .tab-btn {
-      flex:1; padding:10px; border:none; border-radius:8px 8px 0 0;
-      background:#dde1e7; color:var(--azul); font-size:.9rem; font-weight:600;
-      cursor:pointer; transition:background .15s;
+    .tabs {
+      display: flex;
+      width: 100%;
+      max-width: 720px;
+      margin: 20px auto 0;
+      gap: 4px;
+      padding: 0 16px;
     }
-    .tab-btn.active { background:#fff; box-shadow:0 -2px 8px rgba(0,0,0,.06); }
+
+    .tab-btn {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 8px 8px 0 0;
+      background: #dde1e7;
+      color: var(--azul);
+      font-size: .9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s;
+    }
+
+    .tab-btn.active {
+      background: #fff;
+      box-shadow: 0 -2px 8px rgba(0, 0, 0, .06);
+    }
 
     /* ── Main ── */
-    main { width:100%; max-width:720px; padding:0 16px 32px; flex:1; }
-    .tab-panel { display:none; }
-    .tab-panel.active { display:block; }
+    main {
+      width: 100%;
+      max-width: 720px;
+      padding: 0 16px 32px;
+      flex: 1;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
 
     /* ── Card ── */
-    .card { background:#fff; border-radius:0 0 var(--radio) var(--radio); box-shadow:var(--sombra); padding:26px 28px; margin-bottom:16px; }
-    .card + .card { border-radius:var(--radio); }
+    .card {
+      background: #fff;
+      border-radius: 0 0 var(--radio) var(--radio);
+      box-shadow: var(--sombra);
+      padding: 26px 28px;
+      margin-bottom: 16px;
+    }
+
+    .card+.card {
+      border-radius: var(--radio);
+    }
 
     /* ── Formulario ── */
-    label { display:block; font-weight:600; margin-bottom:8px; font-size:.95rem; }
-    textarea { width:100%; padding:12px 14px; border:1.5px solid var(--borde); border-radius:var(--radio); font-size:1rem; resize:vertical; min-height:100px; font-family:inherit; transition:border-color .2s; }
-    textarea:focus { outline:none; border-color:var(--azul); }
-    .btn-row { display:flex; gap:10px; margin-top:12px; }
-    button { flex:1; padding:12px; border:none; border-radius:var(--radio); font-size:.95rem; font-weight:600; cursor:pointer; transition:opacity .15s, transform .1s; }
-    button:active { transform:scale(.98); }
-    #btn-analizar { background:var(--azul); color:#fff; }
-    #btn-limpiar  { background:var(--borde); color:var(--azul); flex:0 0 auto; padding:12px 20px; }
-    #btn-analizar:disabled { opacity:.5; cursor:not-allowed; }
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 8px;
+      font-size: .95rem;
+    }
+
+    textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid var(--borde);
+      border-radius: var(--radio);
+      font-size: 1rem;
+      resize: vertical;
+      min-height: 100px;
+      font-family: inherit;
+      transition: border-color .2s;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--azul);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    button {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: var(--radio);
+      font-size: .95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity .15s, transform .1s;
+    }
+
+    button:active {
+      transform: scale(.98);
+    }
+
+    #btn-analizar {
+      background: var(--azul);
+      color: #fff;
+    }
+
+    #btn-limpiar {
+      background: var(--borde);
+      color: var(--azul);
+      flex: 0 0 auto;
+      padding: 12px 20px;
+    }
+
+    #btn-analizar:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
 
     /* ── Resultado ── */
-    #resultado { display:none; }
-    .etiqueta { display:inline-flex; align-items:center; gap:8px; font-size:1.5rem; font-weight:800; padding:8px 20px; border-radius:50px; margin-bottom:16px; }
-    .etiqueta.spam { background:#fdecea; color:var(--spam); }
-    .etiqueta.ham  { background:#e9f7ef; color:var(--ham); }
-    .barra-wrap { margin-bottom:14px; }
-    .barra-label { display:flex; justify-content:space-between; font-size:.85rem; margin-bottom:4px; }
-    .barra-bg { height:9px; background:var(--borde); border-radius:99px; overflow:hidden; }
-    .barra-fill { height:100%; border-radius:99px; transition:width .5s ease; }
-    .barra-fill.spam { background:var(--spam); }
-    .barra-fill.ham  { background:var(--ham);  }
-    .meta-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; font-size:.88rem; margin-top:14px; }
-    .meta-item { background:var(--gris); border-radius:8px; padding:10px 14px; }
-    .meta-item .clave { color:#666; font-size:.78rem; margin-bottom:2px; }
-    .meta-item .valor { font-weight:700; }
-    .meta-full { grid-column:span 2; }
+    #resultado {
+      display: none;
+    }
+
+    .etiqueta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 1.5rem;
+      font-weight: 800;
+      padding: 8px 20px;
+      border-radius: 50px;
+      margin-bottom: 16px;
+    }
+
+    .etiqueta.spam {
+      background: #fdecea;
+      color: var(--spam);
+    }
+
+    .etiqueta.ham {
+      background: #e9f7ef;
+      color: var(--ham);
+    }
+
+    .barra-wrap {
+      margin-bottom: 14px;
+    }
+
+    .barra-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: .85rem;
+      margin-bottom: 4px;
+    }
+
+    .barra-bg {
+      height: 9px;
+      background: var(--borde);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .barra-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width .5s ease;
+    }
+
+    .barra-fill.spam {
+      background: var(--spam);
+    }
+
+    .barra-fill.ham {
+      background: var(--ham);
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      font-size: .88rem;
+      margin-top: 14px;
+    }
+
+    .meta-item {
+      background: var(--gris);
+      border-radius: 8px;
+      padding: 10px 14px;
+    }
+
+    .meta-item .clave {
+      color: #666;
+      font-size: .78rem;
+      margin-bottom: 2px;
+    }
+
+    .meta-item .valor {
+      font-weight: 700;
+    }
+
+    .meta-full {
+      grid-column: span 2;
+    }
 
     /* ── Chips ── */
-    .chip-titulo { font-size:.8rem; color:#888; margin-bottom:7px; }
-    .chip-row { display:flex; flex-wrap:wrap; gap:7px; }
-    .chip { background:#fff; border:1.5px solid var(--borde); border-radius:20px; padding:5px 12px; font-size:.8rem; cursor:pointer; transition:background .15s; }
-    .chip:hover { background:var(--gris); }
-    .chip.spam-chip { border-color:#f5c6c2; color:var(--spam); }
-    .chip.ham-chip  { border-color:#b2dfca; color:var(--ham);  }
+    .chip-titulo {
+      font-size: .8rem;
+      color: #888;
+      margin-bottom: 7px;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .chip {
+      background: #fff;
+      border: 1.5px solid var(--borde);
+      border-radius: 20px;
+      padding: 5px 12px;
+      font-size: .8rem;
+      cursor: pointer;
+      transition: background .15s;
+    }
+
+    .chip:hover {
+      background: var(--gris);
+    }
+
+    .chip.spam-chip {
+      border-color: #f5c6c2;
+      color: var(--spam);
+    }
+
+    .chip.ham-chip {
+      border-color: #b2dfca;
+      color: var(--ham);
+    }
 
     /* ── Error ── */
-    #error-box { display:none; background:#fdecea; border:1.5px solid #f5c6c2; border-radius:var(--radio); padding:12px 16px; color:var(--spam); font-size:.9rem; margin-top:12px; }
+    #error-box {
+      display: none;
+      background: #fdecea;
+      border: 1.5px solid #f5c6c2;
+      border-radius: var(--radio);
+      padding: 12px 16px;
+      color: var(--spam);
+      font-size: .9rem;
+      margin-top: 12px;
+    }
 
     /* ── Spinner ── */
-    .spinner { display:inline-block; width:16px; height:16px; border:2px solid rgba(255,255,255,.4); border-top-color:#fff; border-radius:50%; animation:spin .7s linear infinite; margin-right:7px; vertical-align:middle; }
-    @keyframes spin { to { transform:rotate(360deg); } }
+    .spinner {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255, 255, 255, .4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      margin-right: 7px;
+      vertical-align: middle;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
 
     /* ── Monitoreo ── */
-    .stat-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:16px; }
-    .stat-box { background:var(--gris); border-radius:var(--radio); padding:14px 16px; text-align:center; }
-    .stat-box .num  { font-size:1.8rem; font-weight:800; }
-    .stat-box .desc { font-size:.78rem; color:#666; margin-top:3px; }
-    .stat-box.spam-box { background:#fdecea; }
-    .stat-box.ham-box  { background:#e9f7ef; }
-
-    .log-titulo { font-weight:600; font-size:.9rem; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; }
-    .log-tabla { width:100%; border-collapse:collapse; font-size:.85rem; }
-    .log-tabla th { background:var(--gris); padding:7px 10px; text-align:left; font-size:.78rem; color:#666; border-bottom:1px solid var(--borde); }
-    .log-tabla td { padding:7px 10px; border-bottom:1px solid var(--borde); }
-    .badge { display:inline-block; padding:2px 10px; border-radius:20px; font-size:.78rem; font-weight:700; }
-    .badge.spam { background:#fdecea; color:var(--spam); }
-    .badge.ham  { background:#e9f7ef; color:var(--ham);  }
-
-    .refresh-info { font-size:.75rem; color:#aaa; margin-top:8px; text-align:center; }
-    .dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:#27ae60; margin-right:5px; animation:pulse 2s infinite; }
-    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
-
-    .confianza-row { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
-    .conf-pill { font-size:.8rem; padding:4px 12px; border-radius:20px; background:var(--gris); }
-
-    /* ── Footer ── */
-    footer { width:100%; text-align:center; padding:14px; font-size:.76rem; color:#bbb; }
-    .api-link { font-size:.76rem; color:#bbb; text-align:center; margin-top:6px; }
-    .api-link a { color:#aaa; }
-  </style>
-</head>
-<body>
-
-<header>
-  <h1>🛡️ Detector de Spam SMS</h1>
-  <p>Grupo 2 · Machine Learning · Universidad Privada Antenor Orrego</p>
-</header>
-
-<!-- Tabs -->
-<div class="tabs">
-  <button class="tab-btn active" onclick="cambiarTab('clasificador', this)">🔍 Clasificador</button>
-  <button class="tab-btn"       onclick="cambiarTab('monitoreo',   this)">📊 Monitoreo en vivo</button>
-</div>
-
-<main>
-
-  <!-- ══════════════ TAB 1: CLASIFICADOR ══════════════ -->
-  <div id="tab-clasificador" class="tab-panel active">
-    <div class="card">
-      <label for="mensaje">Ingresa el mensaje SMS a analizar</label>
-      <textarea id="mensaje" placeholder="Escribe o pega el mensaje aquí…"></textarea>
-      <div class="btn-row">
-        <button id="btn-analizar" onclick="analizar()">Analizar mensaje</button>
-        <button id="btn-limpiar" onclick="limpiar()">✕ Limpiar</button>
-      </div>
-      <div id="error-box"></div>
-    </div>
-
-    <!-- Resultado -->
-    <div class="card" id="resultado">
-      <div id="etiqueta-badge" class="etiqueta"></div>
-      <div class="barra-wrap">
-        <div class="barra-label"><span>🟢 Ham (legítimo)</span><span id="pct-ham">0%</span></div>
-        <div class="barra-bg"><div class="barra-fill ham" id="barra-ham" style="width:0%"></div></div>
-      </div>
-      <div class="barra-wrap">
-        <div class="barra-label"><span>🔴 Spam</span><span id="pct-spam">0%</span></div>
-        <div class="barra-bg"><div class="barra-fill spam" id="barra-spam" style="width:0%"></div></div>
-      </div>
-      <div class="meta-grid">
-        <div class="meta-item"><div class="clave">Confianza</div><div class="valor" id="meta-confianza">—</div></div>
-        <div class="meta-item"><div class="clave">Umbral</div><div class="valor" id="meta-umbral">—</div></div>
-        <div class="meta-item meta-full"><div class="clave">Texto normalizado</div><div class="valor" id="meta-norm" style="font-weight:400;font-size:.84rem;word-break:break-word"></div></div>
-      </div>
-    </div>
-
-    <!-- Ejemplos -->
-    <div class="card">
-      <div class="chip-titulo">Ejemplos rápidos — haz clic para cargar</div>
-      <div class="chip-row">
-        <span class="chip spam-chip" onclick="cargar('¡Has ganado 1.000€! Llame al 09050000327 para reclamar su premio.')">🔴 Premio / concurso</span>
-        <span class="chip spam-chip" onclick="cargar('GANADOR: Reclama tu tarjeta regalo en www.sorteo-gratis.example/claim')">🔴 Enlace sospechoso</span>
-        <span class="chip spam-chip" onclick="cargar('Tu cuenta será bloqueada. Verifica en www.banco-seguro.example/login')">🔴 Phishing bancario</span>
-        <span class="chip ham-chip"  onclick="cargar('Te envié por Yape los 15 soles del almuerzo. Me avisas si llegó.')">🟢 Pago Yape legítimo</span>
-        <span class="chip ham-chip"  onclick="cargar('La clase de laboratorio será a las cuatro. Lleva tu laptop.')">🟢 Mensaje de clase</span>
-        <span class="chip ham-chip"  onclick="cargar('Pasaré a recogerte a las 7. ¿Puedes avisarme cuando estés listo?')">🟢 Coordinación</span>
-      </div>
-    </div>
-    <div class="api-link">API: <span id="api-url-txt">—</span> | <a id="api-docs-link" href="#" target="_blank">Documentación →</a></div>
-  </div>
-
-  <!-- ══════════════ TAB 2: MONITOREO ══════════════ -->
-  <div id="tab-monitoreo" class="tab-panel">
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-        <div>
-          <h2 style="font-size:1rem;margin-bottom:3px;">Panel de monitoreo</h2>
-          <div style="font-size:.8rem;color:#666;">Estadísticas en vivo desde que la API está activa</div>
-        </div>
-        <div style="font-size:.82rem;color:#27ae60;"><span class="dot"></span>Actualización automática cada 30s</div>
-      </div>
-
-      <!-- Estadísticas principales -->
-      <div class="stat-grid">
-        <div class="stat-box">
-          <div class="num" id="stat-total">—</div>
-          <div class="desc">Total predicciones</div>
-        </div>
-        <div class="stat-box spam-box">
-          <div class="num" id="stat-spam">—</div>
-          <div class="desc">Spam detectado</div>
-        </div>
-        <div class="stat-box ham-box">
-          <div class="num" id="stat-ham">—</div>
-          <div class="desc">Ham (legítimos)</div>
-        </div>
-      </div>
-
-      <!-- Distribución -->
-      <div class="barra-wrap">
-        <div class="barra-label">
-          <span>🔴 Spam <span id="pct-spam-mon">0%</span></span>
-          <span>🟢 Ham <span id="pct-ham-mon">0%</span></span>
-        </div>
-        <div class="barra-bg">
-          <div class="barra-fill spam" id="barra-spam-mon" style="width:0%"></div>
-        </div>
-      </div>
-
-      <!-- Info extra -->
-      <div class="meta-grid">
-        <div class="meta-item"><div class="clave">Prob. spam media (últ. 50)</div><div class="valor" id="stat-prob-media">—</div></div>
-        <div class="meta-item"><div class="clave">Uptime del servidor</div><div class="valor" id="stat-uptime">—</div></div>
-        <div class="meta-item"><div class="clave">Modelo en producción</div><div class="valor" id="stat-modelo">—</div></div>
-        <div class="meta-item"><div class="clave">F1 en entrenamiento</div><div class="valor" id="stat-f1">—</div></div>
-      </div>
-
-      <!-- Distribución de confianza -->
-      <div style="margin-top:14px;">
-        <div class="clave" style="font-size:.8rem;color:#666;margin-bottom:6px;">Distribución de confianza (últimas 50 predicciones)</div>
-        <div class="confianza-row">
-          <span class="conf-pill">✅ Alta: <strong id="conf-alta">—</strong></span>
-          <span class="conf-pill">⚠️ Media: <strong id="conf-media">—</strong></span>
-          <span class="conf-pill">❓ Baja: <strong id="conf-baja">—</strong></span>
-        </div>
-      </div>
-
-      <div class="refresh-info" id="ultima-actualizacion">Cargando…</div>
-    </div>
-
-    <!-- Log de predicciones recientes -->
-    <div class="card">
-      <div class="log-titulo">
-        <span>Últimas predicciones</span>
-        <button onclick="cargarStats()" style="flex:0;padding:6px 14px;background:var(--azul);color:#fff;border-radius:6px;font-size:.8rem;">↻ Actualizar</button>
-      </div>
-      <div id="log-vacio" style="color:#aaa;font-size:.88rem;padding:10px 0;">Aún no hay predicciones registradas. Usa el clasificador para ver el log.</div>
-      <table class="log-tabla" id="log-tabla" style="display:none">
-        <thead><tr><th>Hora</th><th>Predicción</th><th>P(spam)</th><th>Confianza</th><th>Largo</th></tr></thead>
-        <tbody id="log-tbody"></tbody>
-      </table>
-    </div>
-  </div>
-
-</main>
-
-<footer>Calderon · Salas · Santillan · Rodríguez Toral · Rodríguez Ruiz · Trigoso — 2024</footer>
-
-<script>
-  // ── CONFIGURACIÓN — reemplaza con tu URL de Render ──
-  const API_URL = "RENDER_API_URL_AQUI";
-  // Ejemplo: const API_URL = "https://spam-detector-api.onrender.com";
-
-  document.getElementById("api-url-txt").textContent = API_URL;
-  document.getElementById("api-docs-link").href = API_URL + "/docs";
-
-  // ══════════════ CLASIFICADOR ══════════════
-  async function analizar() {
-    const texto = document.getElementById("mensaje").value.trim();
-    if (!texto) return;
-    const btn = document.getElementById("btn-analizar");
-    btn.disabled = true;
-    btn.innerHTML = '<span class="spinner"></span>Analizando…';
-    document.getElementById("resultado").style.display  = "none";
-    document.getElementById("error-box").style.display = "none";
-    try {
-      const r = await fetch(API_URL + "/predecir", {
-        method: "POST", headers: {"Content-Type":"application/json"},
-        body: JSON.stringify({texto}),
-      });
-      if (!r.ok) { const e = await r.json(); throw new Error(e.detail || `Error ${r.status}`); }
-      mostrarResultado(await r.json());
-    } catch(e) {
-      const b = document.getElementById("error-box");
-      b.textContent = "⚠️ " + e.message; b.style.display = "block";
-    } finally {
-      btn.disabled = false; btn.textContent = "Analizar mensaje";
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
     }
-  }
 
-  function mostrarResultado(d) {
-    const esSpam = d.prediccion === "spam";
-    const pS = (d.probabilidad_spam*100).toFixed(1);
-    const pH = (d.probabilidad_ham *100).toFixed(1);
-    const badge = document.getElementById("etiqueta-badge");
-    badge.className = "etiqueta " + d.prediccion;
-    badge.innerHTML = esSpam ? "🔴 SPAM" : "🟢 HAM (legítimo)";
-    document.getElementById("barra-spam").style.width = pS + "%";
-    document.getElementById("barra-ham").style.width  = pH + "%";
-    document.getElementById("pct-spam").textContent   = pS + " %";
-    document.getElementById("pct-ham").textContent    = pH + " %";
-    const conf = {alta:"✅ Alta", media:"⚠️ Media", baja:"❓ Baja"};
-    document.getElementById("meta-confianza").textContent = conf[d.confianza] || d.confianza;
-    document.getElementById("meta-umbral").textContent    = (d.umbral*100).toFixed(0) + " %";
-    document.getElementById("meta-norm").textContent      = d.texto_normalizado;
-    document.getElementById("resultado").style.display = "block";
-    document.getElementById("resultado").scrollIntoView({behavior:"smooth"});
-  }
+    .stat-box {
+      background: var(--gris);
+      border-radius: var(--radio);
+      padding: 14px 16px;
+      text-align: center;
+    }
 
-  function cargar(t) { document.getElementById("mensaje").value = t; analizar(); }
-  function limpiar() {
-    document.getElementById("mensaje").value = "";
-    document.getElementById("resultado").style.display  = "none";
-    document.getElementById("error-box").style.display = "none";
-  }
-  document.getElementById("mensaje").addEventListener("keydown", e => {
-    if (e.key === "Enter" && e.ctrlKey) analizar();
-  });
+    .stat-box .num {
+      font-size: 1.8rem;
+      font-weight: 800;
+    }
 
-  // ══════════════ MONITOREO ══════════════
-  async function cargarStats() {
-    try {
-      const [sResp, lResp] = await Promise.all([
-        fetch(API_URL + "/stats"),
-        fetch(API_URL + "/logs?n=10"),
-      ]);
-      const stats = await sResp.json();
-      const logs  = await lResp.json();
+    .stat-box .desc {
+      font-size: .78rem;
+      color: #666;
+      margin-top: 3px;
+    }
 
-      // Estadísticas
-      document.getElementById("stat-total").textContent   = stats.total_predicciones;
-      document.getElementById("stat-spam").textContent    = stats.spam_detectado;
-      document.getElementById("stat-ham").textContent     = stats.ham_detectado;
-      document.getElementById("pct-spam-mon").textContent = stats.pct_spam + "%";
-      document.getElementById("pct-ham-mon").textContent  = stats.pct_ham  + "%";
-      document.getElementById("barra-spam-mon").style.width = stats.pct_spam + "%";
-      document.getElementById("stat-prob-media").textContent =
-        stats.prob_spam_media !== null ? (stats.prob_spam_media * 100).toFixed(1) + "%" : "—";
-      document.getElementById("stat-modelo").textContent = stats.modelo;
-      document.getElementById("stat-f1").textContent     =
-        stats.f1_spam_entrenamiento ? (stats.f1_spam_entrenamiento*100).toFixed(1) + "%" : "—";
+    .stat-box.spam-box {
+      background: #fdecea;
+    }
 
-      // Uptime
-      const u = stats.uptime_seg;
-      const h = Math.floor(u/3600), m = Math.floor((u%3600)/60), s = u%60;
-      document.getElementById("stat-uptime").textContent =
-        h ? `${h}h ${m}m` : (m ? `${m}m ${s}s` : `${s}s`);
+    .stat-box.ham-box {
+      background: #e9f7ef;
+    }
 
-      // Confianza
-      const c = stats.confianza_ultimos50 || {};
-      document.getElementById("conf-alta").textContent  = c.alta  || 0;
-      document.getElementById("conf-media").textContent = c.media || 0;
-      document.getElementById("conf-baja").textContent  = c.baja  || 0;
+    .log-titulo {
+      font-weight: 600;
+      font-size: .9rem;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
 
-      // Log
-      const registros = logs.registros || [];
-      if (registros.length === 0) {
-        document.getElementById("log-vacio").style.display  = "block";
-        document.getElementById("log-tabla").style.display  = "none";
-      } else {
-        document.getElementById("log-vacio").style.display  = "none";
-        document.getElementById("log-tabla").style.display  = "table";
-        const tbody = document.getElementById("log-tbody");
-        tbody.innerHTML = [...registros].reverse().map(r =>
-          `<tr>
-            <td>${r.hora}</td>
-            <td><span class="badge ${r.prediccion}">${r.prediccion.toUpperCase()}</span></td>
-            <td>${(r.prob_spam*100).toFixed(1)}%</td>
-            <td>${{alta:"✅ Alta",media:"⚠️ Media",baja:"❓ Baja"}[r.confianza]||r.confianza}</td>
-            <td>${r.largo_texto} car.</td>
-          </tr>`
-        ).join("");
+    .log-tabla {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .85rem;
+    }
+
+    .log-tabla th {
+      background: var(--gris);
+      padding: 7px 10px;
+      text-align: left;
+      font-size: .78rem;
+      color: #666;
+      border-bottom: 1px solid var(--borde);
+    }
+
+    .log-tabla td {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--borde);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: .78rem;
+      font-weight: 700;
+    }
+
+    .badge.spam {
+      background: #fdecea;
+      color: var(--spam);
+    }
+
+    .badge.ham {
+      background: #e9f7ef;
+      color: var(--ham);
+    }
+
+    .refresh-info {
+      font-size: .75rem;
+      color: #aaa;
+      margin-top: 8px;
+      text-align: center;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #27ae60;
+      margin-right: 5px;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1
       }
 
-      const ahora = new Date().toLocaleTimeString("es-PE");
-      document.getElementById("ultima-actualizacion").textContent =
-        `Última actualización: ${ahora}`;
-
-    } catch(e) {
-      document.getElementById("ultima-actualizacion").textContent =
-        "⚠️ Error al cargar estadísticas: " + e.message;
+      50% {
+        opacity: .3
+      }
     }
-  }
 
-  // ══════════════ TABS ══════════════
-  function cambiarTab(id, btn) {
-    document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
-    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-    document.getElementById("tab-" + id).classList.add("active");
-    btn.classList.add("active");
-    if (id === "monitoreo") cargarStats();
-  }
-
-  // Auto-refresh del monitoreo cada 30 s
-  setInterval(() => {
-    if (document.getElementById("tab-monitoreo").classList.contains("active")) {
-      cargarStats();
+    .confianza-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
     }
-  }, 30000);
-</script>
+
+    .conf-pill {
+      font-size: .8rem;
+      padding: 4px 12px;
+      border-radius: 20px;
+      background: var(--gris);
+    }
+
+    /* ── Footer ── */
+    footer {
+      width: 100%;
+      text-align: center;
+      padding: 14px;
+      font-size: .76rem;
+      color: #bbb;
+    }
+
+    .api-link {
+      font-size: .76rem;
+      color: #bbb;
+      text-align: center;
+      margin-top: 6px;
+    }
+
+    .api-link a {
+      color: #aaa;
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <h1>🛡️ Detector de Spam SMS</h1>
+    <p>Grupo 2 · Machine Learning · Universidad Privada Antenor Orrego</p>
+  </header>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="cambiarTab('clasificador', this)">🔍 Clasificador</button>
+    <button class="tab-btn" onclick="cambiarTab('monitoreo',   this)">📊 Monitoreo en vivo</button>
+  </div>
+
+  <main>
+
+    <!-- ══════════════ TAB 1: CLASIFICADOR ══════════════ -->
+    <div id="tab-clasificador" class="tab-panel active">
+      <div class="card">
+        <label for="mensaje">Ingresa el mensaje SMS a analizar</label>
+        <textarea id="mensaje" placeholder="Escribe o pega el mensaje aquí…"></textarea>
+        <div class="btn-row">
+          <button id="btn-analizar" onclick="analizar()">Analizar mensaje</button>
+          <button id="btn-limpiar" onclick="limpiar()">✕ Limpiar</button>
+        </div>
+        <div id="error-box"></div>
+      </div>
+
+      <!-- Resultado -->
+      <div class="card" id="resultado">
+        <div id="etiqueta-badge" class="etiqueta"></div>
+        <div class="barra-wrap">
+          <div class="barra-label"><span>🟢 Ham (legítimo)</span><span id="pct-ham">0%</span></div>
+          <div class="barra-bg">
+            <div class="barra-fill ham" id="barra-ham" style="width:0%"></div>
+          </div>
+        </div>
+        <div class="barra-wrap">
+          <div class="barra-label"><span>🔴 Spam</span><span id="pct-spam">0%</span></div>
+          <div class="barra-bg">
+            <div class="barra-fill spam" id="barra-spam" style="width:0%"></div>
+          </div>
+        </div>
+        <div class="meta-grid">
+          <div class="meta-item">
+            <div class="clave">Confianza</div>
+            <div class="valor" id="meta-confianza">—</div>
+          </div>
+          <div class="meta-item">
+            <div class="clave">Umbral</div>
+            <div class="valor" id="meta-umbral">—</div>
+          </div>
+          <div class="meta-item meta-full">
+            <div class="clave">Texto normalizado</div>
+            <div class="valor" id="meta-norm" style="font-weight:400;font-size:.84rem;word-break:break-word"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ejemplos -->
+      <div class="card">
+        <div class="chip-titulo">Ejemplos rápidos — haz clic para cargar</div>
+        <div class="chip-row">
+          <span class="chip spam-chip"
+            onclick="cargar('¡Has ganado 1.000€! Llame al 09050000327 para reclamar su premio.')">🔴 Premio /
+            concurso</span>
+          <span class="chip spam-chip"
+            onclick="cargar('GANADOR: Reclama tu tarjeta regalo en www.sorteo-gratis.example/claim')">🔴 Enlace
+            sospechoso</span>
+          <span class="chip spam-chip"
+            onclick="cargar('Tu cuenta será bloqueada. Verifica en www.banco-seguro.example/login')">🔴 Phishing
+            bancario</span>
+          <span class="chip ham-chip"
+            onclick="cargar('Te envié por Yape los 15 soles del almuerzo. Me avisas si llegó.')">🟢 Pago Yape
+            legítimo</span>
+          <span class="chip ham-chip" onclick="cargar('La clase de laboratorio será a las cuatro. Lleva tu laptop.')">🟢
+            Mensaje de clase</span>
+          <span class="chip ham-chip"
+            onclick="cargar('Pasaré a recogerte a las 7. ¿Puedes avisarme cuando estés listo?')">🟢 Coordinación</span>
+        </div>
+      </div>
+      <div class="api-link">API: <span id="api-url-txt">—</span> | <a id="api-docs-link" href="#"
+          target="_blank">Documentación →</a></div>
+    </div>
+
+    <!-- ══════════════ TAB 2: MONITOREO ══════════════ -->
+    <div id="tab-monitoreo" class="tab-panel">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+          <div>
+            <h2 style="font-size:1rem;margin-bottom:3px;">Panel de monitoreo</h2>
+            <div style="font-size:.8rem;color:#666;">Estadísticas en vivo desde que la API está activa</div>
+          </div>
+          <div style="font-size:.82rem;color:#27ae60;"><span class="dot"></span>Actualización automática cada 30s</div>
+        </div>
+
+        <!-- Estadísticas principales -->
+        <div class="stat-grid">
+          <div class="stat-box">
+            <div class="num" id="stat-total">—</div>
+            <div class="desc">Total predicciones</div>
+          </div>
+          <div class="stat-box spam-box">
+            <div class="num" id="stat-spam">—</div>
+            <div class="desc">Spam detectado</div>
+          </div>
+          <div class="stat-box ham-box">
+            <div class="num" id="stat-ham">—</div>
+            <div class="desc">Ham (legítimos)</div>
+          </div>
+        </div>
+
+        <!-- Distribución -->
+        <div class="barra-wrap">
+          <div class="barra-label">
+            <span>🔴 Spam <span id="pct-spam-mon">0%</span></span>
+            <span>🟢 Ham <span id="pct-ham-mon">0%</span></span>
+          </div>
+          <div class="barra-bg">
+            <div class="barra-fill spam" id="barra-spam-mon" style="width:0%"></div>
+          </div>
+        </div>
+
+        <!-- Info extra -->
+        <div class="meta-grid">
+          <div class="meta-item">
+            <div class="clave">Prob. spam media (últ. 50)</div>
+            <div class="valor" id="stat-prob-media">—</div>
+          </div>
+          <div class="meta-item">
+            <div class="clave">Uptime del servidor</div>
+            <div class="valor" id="stat-uptime">—</div>
+          </div>
+          <div class="meta-item">
+            <div class="clave">Modelo en producción</div>
+            <div class="valor" id="stat-modelo">—</div>
+          </div>
+          <div class="meta-item">
+            <div class="clave">F1 en entrenamiento</div>
+            <div class="valor" id="stat-f1">—</div>
+          </div>
+        </div>
+
+        <!-- Distribución de confianza -->
+        <div style="margin-top:14px;">
+          <div class="clave" style="font-size:.8rem;color:#666;margin-bottom:6px;">Distribución de confianza (últimas 50
+            predicciones)</div>
+          <div class="confianza-row">
+            <span class="conf-pill">✅ Alta: <strong id="conf-alta">—</strong></span>
+            <span class="conf-pill">⚠️ Media: <strong id="conf-media">—</strong></span>
+            <span class="conf-pill">❓ Baja: <strong id="conf-baja">—</strong></span>
+          </div>
+        </div>
+
+        <div class="refresh-info" id="ultima-actualizacion">Cargando…</div>
+      </div>
+
+      <!-- Log de predicciones recientes -->
+      <div class="card">
+        <div class="log-titulo">
+          <span>Últimas predicciones</span>
+          <button onclick="cargarStats()"
+            style="flex:0;padding:6px 14px;background:var(--azul);color:#fff;border-radius:6px;font-size:.8rem;">↻
+            Actualizar</button>
+        </div>
+        <div id="log-vacio" style="color:#aaa;font-size:.88rem;padding:10px 0;">Aún no hay predicciones registradas. Usa
+          el clasificador para ver el log.</div>
+        <table class="log-tabla" id="log-tabla" style="display:none">
+          <thead>
+            <tr>
+              <th>Hora</th>
+              <th>Predicción</th>
+              <th>P(spam)</th>
+              <th>Confianza</th>
+              <th>Largo</th>
+            </tr>
+          </thead>
+          <tbody id="log-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+
+  <footer>Grupo 2 — 2024</footer>
+
+  <script>
+    // ── CONFIGURACIÓN — reemplaza con tu URL de Render ──
+    const API_URL = "https://spam-detector-api-x05k.onrender.com";
+    // Ejemplo: const API_URL = "https://spam-detector-api.onrender.com";
+
+    document.getElementById("api-url-txt").textContent = API_URL;
+    document.getElementById("api-docs-link").href = API_URL + "/docs";
+
+    // ══════════════ CLASIFICADOR ══════════════
+    async function analizar() {
+      const texto = document.getElementById("mensaje").value.trim();
+      if (!texto) return;
+      const btn = document.getElementById("btn-analizar");
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span>Analizando…';
+      document.getElementById("resultado").style.display = "none";
+      document.getElementById("error-box").style.display = "none";
+      try {
+        const r = await fetch(API_URL + "/predecir", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ texto }),
+        });
+        if (!r.ok) { const e = await r.json(); throw new Error(e.detail || `Error ${r.status}`); }
+        mostrarResultado(await r.json());
+      } catch (e) {
+        const b = document.getElementById("error-box");
+        b.textContent = "⚠️ " + e.message; b.style.display = "block";
+      } finally {
+        btn.disabled = false; btn.textContent = "Analizar mensaje";
+      }
+    }
+
+    function mostrarResultado(d) {
+      const esSpam = d.prediccion === "spam";
+      const pS = (d.probabilidad_spam * 100).toFixed(1);
+      const pH = (d.probabilidad_ham * 100).toFixed(1);
+      const badge = document.getElementById("etiqueta-badge");
+      badge.className = "etiqueta " + d.prediccion;
+      badge.innerHTML = esSpam ? "🔴 SPAM" : "🟢 HAM (legítimo)";
+      document.getElementById("barra-spam").style.width = pS + "%";
+      document.getElementById("barra-ham").style.width = pH + "%";
+      document.getElementById("pct-spam").textContent = pS + " %";
+      document.getElementById("pct-ham").textContent = pH + " %";
+      const conf = { alta: "✅ Alta", media: "⚠️ Media", baja: "❓ Baja" };
+      document.getElementById("meta-confianza").textContent = conf[d.confianza] || d.confianza;
+      document.getElementById("meta-umbral").textContent = (d.umbral * 100).toFixed(0) + " %";
+      document.getElementById("meta-norm").textContent = d.texto_normalizado;
+      document.getElementById("resultado").style.display = "block";
+      document.getElementById("resultado").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function cargar(t) { document.getElementById("mensaje").value = t; analizar(); }
+    function limpiar() {
+      document.getElementById("mensaje").value = "";
+      document.getElementById("resultado").style.display = "none";
+      document.getElementById("error-box").style.display = "none";
+    }
+    document.getElementById("mensaje").addEventListener("keydown", e => {
+      if (e.key === "Enter" && e.ctrlKey) analizar();
+    });
+
+    // ══════════════ MONITOREO ══════════════
+    async function cargarStats() {
+      try {
+        const [sResp, lResp] = await Promise.all([
+          fetch(API_URL + "/stats"),
+          fetch(API_URL + "/logs?n=10"),
+        ]);
+        const stats = await sResp.json();
+        const logs = await lResp.json();
+
+        // Estadísticas
+        document.getElementById("stat-total").textContent = stats.total_predicciones;
+        document.getElementById("stat-spam").textContent = stats.spam_detectado;
+        document.getElementById("stat-ham").textContent = stats.ham_detectado;
+        document.getElementById("pct-spam-mon").textContent = stats.pct_spam + "%";
+        document.getElementById("pct-ham-mon").textContent = stats.pct_ham + "%";
+        document.getElementById("barra-spam-mon").style.width = stats.pct_spam + "%";
+        document.getElementById("stat-prob-media").textContent =
+          stats.prob_spam_media !== null ? (stats.prob_spam_media * 100).toFixed(1) + "%" : "—";
+        document.getElementById("stat-modelo").textContent = stats.modelo;
+        document.getElementById("stat-f1").textContent =
+          stats.f1_spam_entrenamiento ? (stats.f1_spam_entrenamiento * 100).toFixed(1) + "%" : "—";
+
+        // Uptime
+        const u = stats.uptime_seg;
+        const h = Math.floor(u / 3600), m = Math.floor((u % 3600) / 60), s = u % 60;
+        document.getElementById("stat-uptime").textContent =
+          h ? `${h}h ${m}m` : (m ? `${m}m ${s}s` : `${s}s`);
+
+        // Confianza
+        const c = stats.confianza_ultimos50 || {};
+        document.getElementById("conf-alta").textContent = c.alta || 0;
+        document.getElementById("conf-media").textContent = c.media || 0;
+        document.getElementById("conf-baja").textContent = c.baja || 0;
+
+        // Log
+        const registros = logs.registros || [];
+        if (registros.length === 0) {
+          document.getElementById("log-vacio").style.display = "block";
+          document.getElementById("log-tabla").style.display = "none";
+        } else {
+          document.getElementById("log-vacio").style.display = "none";
+          document.getElementById("log-tabla").style.display = "table";
+          const tbody = document.getElementById("log-tbody");
+          tbody.innerHTML = [...registros].reverse().map(r =>
+            `<tr>
+            <td>${r.hora}</td>
+            <td><span class="badge ${r.prediccion}">${r.prediccion.toUpperCase()}</span></td>
+            <td>${(r.prob_spam * 100).toFixed(1)}%</td>
+            <td>${{ alta: "✅ Alta", media: "⚠️ Media", baja: "❓ Baja" }[r.confianza] || r.confianza}</td>
+            <td>${r.largo_texto} car.</td>
+          </tr>`
+          ).join("");
+        }
+
+        const ahora = new Date().toLocaleTimeString("es-PE");
+        document.getElementById("ultima-actualizacion").textContent =
+          `Última actualización: ${ahora}`;
+
+      } catch (e) {
+        document.getElementById("ultima-actualizacion").textContent =
+          "⚠️ Error al cargar estadísticas: " + e.message;
+      }
+    }
+
+    // ══════════════ TABS ══════════════
+    function cambiarTab(id, btn) {
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("tab-" + id).classList.add("active");
+      btn.classList.add("active");
+      if (id === "monitoreo") cargarStats();
+    }
+
+    // Auto-refresh del monitoreo cada 30 s
+    setInterval(() => {
+      if (document.getElementById("tab-monitoreo").classList.contains("active")) {
+        cargarStats();
+      }
+    }, 30000);
+  </script>
 </body>
+
 </html>
