@@ -471,6 +471,108 @@
     .api-link a {
       color: #aaa;
     }
+
+    /* ── Feedback ── */
+    .feedback-box {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border: 1.5px solid var(--borde);
+      border-radius: var(--radio);
+      background: var(--gris);
+    }
+
+    .feedback-box p {
+      font-size: .88rem;
+      margin-bottom: 10px;
+      color: #555;
+    }
+
+    .feedback-btns {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-fb {
+      flex: 0 0 auto;
+      padding: 8px 18px;
+      font-size: .85rem;
+      font-weight: 600;
+      border-radius: 20px;
+      border: 1.5px solid;
+      cursor: pointer;
+      background: #fff;
+      transition: background .15s;
+    }
+
+    .btn-fb.correcto {
+      border-color: #b2dfca;
+      color: var(--ham);
+    }
+
+    .btn-fb.correcto:hover {
+      background: #e9f7ef;
+    }
+
+    .btn-fb.incorrecto-spam {
+      border-color: #f5c6c2;
+      color: var(--spam);
+    }
+
+    .btn-fb.incorrecto-spam:hover {
+      background: #fdecea;
+    }
+
+    .btn-fb.incorrecto-ham {
+      border-color: #f5c6c2;
+      color: #c0392b;
+    }
+
+    .btn-fb.incorrecto-ham:hover {
+      background: #fdecea;
+    }
+
+    #feedback-msg {
+      display: none;
+      font-size: .85rem;
+      margin-top: 8px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+
+    #feedback-msg.ok {
+      background: #e9f7ef;
+      color: var(--ham);
+    }
+
+    #feedback-msg.err {
+      background: #fdecea;
+      color: var(--spam);
+    }
+
+    /* ── Feedback stats en monitoreo ── */
+    .fb-stats-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .fb-pill {
+      font-size: .82rem;
+      padding: 5px 14px;
+      border-radius: 20px;
+      background: #fff;
+      border: 1.5px solid var(--borde);
+    }
+
+    .fb-pill.alerta {
+      border-color: #f5c6c2;
+      background: #fdecea;
+      color: var(--spam);
+      font-weight: 700;
+    }
   </style>
 </head>
 
@@ -529,6 +631,17 @@
             <div class="clave">Texto normalizado</div>
             <div class="valor" id="meta-norm" style="font-weight:400;font-size:.84rem;word-break:break-word"></div>
           </div>
+        </div>
+
+        <!-- ── Feedback (aprendizaje continuo) ── -->
+        <div class="feedback-box" id="feedback-box">
+          <p>¿Es correcta esta clasificación?</p>
+          <div class="feedback-btns">
+            <button class="btn-fb correcto" onclick="enviarFeedback('correcto')">✅ Sí, es correcto</button>
+            <button class="btn-fb incorrecto-spam" onclick="enviarFeedback('spam')">🔴 No, es SPAM</button>
+            <button class="btn-fb incorrecto-ham" onclick="enviarFeedback('ham')">🟢 No, es HAM</button>
+          </div>
+          <div id="feedback-msg"></div>
         </div>
       </div>
 
@@ -653,6 +766,26 @@
           <tbody id="log-tbody"></tbody>
         </table>
       </div>
+
+      <!-- Feedback acumulado (aprendizaje continuo) -->
+      <div class="card">
+        <h2 style="font-size:1rem;margin-bottom:12px;">🔄 Canal de retroalimentación</h2>
+        <div style="font-size:.85rem;color:#555;margin-bottom:12px;">
+          Correcciones acumuladas para el próximo reentrenamiento completo del modelo.
+          Cuando se supere el umbral, ejecuta <code>python src/reentrenamiento.py --api &lt;URL&gt;</code>.
+        </div>
+        <div class="fb-stats-row" id="fb-stats-row">
+          <span class="fb-pill">📥 Total feedback: <strong id="fb-total">—</strong></span>
+          <span class="fb-pill">❌ Correcciones: <strong id="fb-correcciones">—</strong></span>
+          <span class="fb-pill">🔴 Spam recibido: <strong id="fb-spam">—</strong></span>
+          <span class="fb-pill">🟢 Ham recibido: <strong id="fb-ham">—</strong></span>
+          <span class="fb-pill" id="fb-umbral-pill">📏 Umbral: <strong id="fb-umbral">—</strong></span>
+        </div>
+        <div id="fb-alerta" style="display:none;margin-top:10px;" class="fb-pill alerta">
+          ⚠️ ¡Umbral alcanzado! Momento de reentrenar el modelo.
+        </div>
+        <div class="refresh-info" id="ultima-actualizacion-fb">Cargando…</div>
+      </div>
     </div>
 
   </main>
@@ -708,6 +841,17 @@
       document.getElementById("meta-norm").textContent = d.texto_normalizado;
       document.getElementById("resultado").style.display = "block";
       document.getElementById("resultado").scrollIntoView({ behavior: "smooth" });
+
+      // Resetear el feedback para este nuevo resultado
+      document.getElementById("feedback-msg").style.display = "none";
+      document.getElementById("feedback-box").style.opacity = "1";
+      document.getElementById("feedback-box").querySelectorAll("button").forEach(b => b.disabled = false);
+
+      // Guardar contexto para el feedback
+      window._ultimaPrediccion = {
+        texto: d.texto_original,
+        prediccion: d.prediccion,
+      };
     }
 
     function cargar(t) { document.getElementById("mensaje").value = t; analizar(); }
@@ -723,12 +867,14 @@
     // ══════════════ MONITOREO ══════════════
     async function cargarStats() {
       try {
-        const [sResp, lResp] = await Promise.all([
+        const [sResp, lResp, fbResp] = await Promise.all([
           fetch(API_URL + "/stats"),
           fetch(API_URL + "/logs?n=10"),
+          fetch(API_URL + "/feedback/stats"),
         ]);
         const stats = await sResp.json();
         const logs = await lResp.json();
+        const fb = await fbResp.json();
 
         // Estadísticas
         document.getElementById("stat-total").textContent = stats.total_predicciones;
@@ -779,9 +925,57 @@
         document.getElementById("ultima-actualizacion").textContent =
           `Última actualización: ${ahora}`;
 
+        // Feedback (canal retroalimentación)
+        document.getElementById("fb-total").textContent = fb.feedback_total;
+        document.getElementById("fb-correcciones").textContent = fb.correcciones_reales;
+        document.getElementById("fb-spam").textContent = fb.feedback_spam;
+        document.getElementById("fb-ham").textContent = fb.feedback_ham;
+        document.getElementById("fb-umbral").textContent = fb.umbral_reentrenamiento;
+        document.getElementById("fb-alerta").style.display =
+          fb.reentrenamiento_sugerido ? "block" : "none";
+        document.getElementById("ultima-actualizacion-fb").textContent =
+          `Última actualización: ${ahora}`;
+
       } catch (e) {
         document.getElementById("ultima-actualizacion").textContent =
           "⚠️ Error al cargar estadísticas: " + e.message;
+      }
+    }
+
+    // ══════════════ FEEDBACK ══════════════
+    async function enviarFeedback(accion) {
+      if (!window._ultimaPrediccion) return;
+      const { texto, prediccion } = window._ultimaPrediccion;
+
+      let etiqueta_correcta;
+      if (accion === "correcto") {
+        etiqueta_correcta = prediccion;        // confirma la predicción actual
+      } else {
+        etiqueta_correcta = accion;            // "spam" o "ham" (corrección)
+      }
+
+      const msg = document.getElementById("feedback-msg");
+      try {
+        const r = await fetch(API_URL + "/feedback", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            texto,
+            etiqueta_correcta,
+            prediccion_modelo: prediccion,
+          }),
+        });
+        const data = await r.json();
+        msg.textContent = "✅ " + data.mensaje;
+        msg.className = "ok";
+        msg.style.display = "block";
+        // Deshabilitar botones de feedback para este mensaje
+        document.getElementById("feedback-box").querySelectorAll("button").forEach(b => b.disabled = true);
+        document.getElementById("feedback-box").style.opacity = "0.6";
+      } catch (e) {
+        msg.textContent = "⚠️ Error al enviar feedback: " + e.message;
+        msg.className = "err";
+        msg.style.display = "block";
       }
     }
 

@@ -3,11 +3,14 @@ main.py — API de detección de spam SMS
 Plataforma: Render (render.com)
 
 Endpoints:
-  GET  /          → estado del servicio y versión del modelo
-  GET  /health    → health-check para Render
-  POST /predecir  → clasifica un mensaje SMS
-  GET  /stats     → estadísticas de predicciones en vivo (monitoreo)
-  GET  /logs      → últimas N predicciones registradas
+  GET  /                 → estado del servicio y versión del modelo
+  GET  /health           → health-check para Render
+  POST /predecir         → clasifica un mensaje SMS
+  GET  /stats            → estadísticas de predicciones en vivo (monitoreo)
+  GET  /logs             → últimas N predicciones registradas
+  POST /feedback         → registra una corrección del usuario (canal de retroalimentación)
+  GET  /feedback/stats   → resumen del buffer de feedback acumulado
+  GET  /feedback/export  → exporta todo el feedback para reentrenamiento externo
 """
 
 import json
@@ -49,6 +52,19 @@ contadores = {
     "ham":      0,
     "inicio":   None,          # timestamp de primer uso
 }
+
+# ── Buffer de feedback (aprendizaje continuo) ──────────────────────────────
+# Estrategia: reentrenamiento completo (demostrado superior al partial_fit en
+# los experimentos de la sección 6.6 del notebook).
+# El buffer acumula correcciones del usuario. Cuando lleguen suficientes,
+# el equipo las descarga via /feedback/export, corre src/reentrenamiento.py
+# con los datos originales + feedback, y sube los nuevos .joblib a GitHub →
+# Render redespliega automáticamente.
+MAX_FEEDBACK = 500
+feedback_buffer: collections.deque = collections.deque(maxlen=MAX_FEEDBACK)
+
+# Umbral sugerido para disparar un reentrenamiento
+UMBRAL_REENTRENAMIENTO = 50
 
 # ─────────────────── Lifespan ────────────────────────────────
 @asynccontextmanager
@@ -94,6 +110,22 @@ class RespuestaPrediccion(BaseModel):
     probabilidad_ham:  float
     umbral:            float
     confianza:         str      # "alta" | "media" | "baja"
+
+
+class PeticionFeedback(BaseModel):
+    """Corrección enviada por el usuario tras ver una predicción."""
+    texto:             str      # mensaje original analizado
+    etiqueta_correcta: str      # "spam" | "ham"
+    prediccion_modelo: Optional[str] = None  # lo que dijo el modelo (opcional)
+    model_config = {
+        "json_schema_extra": {
+            "example": {
+                "texto": "Felicitaciones, has ganado un premio",
+                "etiqueta_correcta": "spam",
+                "prediccion_modelo": "ham",
+            }
+        }
+    }
 
 # ─────────────────── Endpoints ───────────────────────────────
 
@@ -215,3 +247,90 @@ def ultimos_logs(n: int = Query(default=10, ge=1, le=MAX_LOGS)):
         import datetime
         r["hora"] = datetime.datetime.fromtimestamp(r["ts"]).strftime("%H:%M:%S")
     return {"total_en_buffer": len(logs_recientes), "registros": registros}
+
+
+# ─────────────────── Feedback (aprendizaje continuo) ─────────────────────
+
+@app.post("/feedback", tags=["Aprendizaje continuo"])
+def recibir_feedback(fb: PeticionFeedback):
+    """
+    Canal de retroalimentación del usuario.
+
+    Almacena la corrección en el buffer en memoria.
+    Cuando el buffer supere el umbral (UMBRAL_REENTRENAMIENTO),
+    el equipo descarga los datos vía /feedback/export, ejecuta
+    src/reentrenamiento.py y sube los nuevos modelos a GitHub
+    para que Render redesplieguetomáticamente.
+
+    Estrategia elegida: **reentrenamiento completo** (demostrado
+    superior al aprendizaje incremental con partial_fit en la
+    sección 6.6 del notebook de experimentación).
+    """
+    if fb.etiqueta_correcta not in ("spam", "ham"):
+        raise HTTPException(
+            status_code=422,
+            detail="etiqueta_correcta debe ser 'spam' o 'ham'.",
+        )
+
+    registro = {
+        "ts":                time.time(),
+        "texto":             fb.texto.strip(),
+        "etiqueta_correcta": fb.etiqueta_correcta,
+        "prediccion_modelo": fb.prediccion_modelo,
+        "es_correccion":     fb.prediccion_modelo is not None
+                             and fb.prediccion_modelo != fb.etiqueta_correcta,
+    }
+    feedback_buffer.append(registro)
+
+    n = len(feedback_buffer)
+    necesita_retrain = n >= UMBRAL_REENTRENAMIENTO
+
+    return {
+        "ok":                   True,
+        "feedback_acumulado":   n,
+        "umbral_reentrenamiento": UMBRAL_REENTRENAMIENTO,
+        "reentrenamiento_sugerido": necesita_retrain,
+        "mensaje": (
+            f"⚠️ Se recomienda reentrenar: {n}/{UMBRAL_REENTRENAMIENTO} correcciones acumuladas."
+            if necesita_retrain
+            else f"Feedback registrado ({n}/{UMBRAL_REENTRENAMIENTO})."
+        ),
+    }
+
+
+@app.get("/feedback/stats", tags=["Aprendizaje continuo"])
+def stats_feedback():
+    """
+    Resumen del buffer de feedback: cuántos hay, cuántas son
+    correcciones reales (el modelo se equivocó) y si ya es
+    hora de reentrenar.
+    """
+    buf = list(feedback_buffer)
+    total  = len(buf)
+    correcciones = sum(1 for r in buf if r.get("es_correccion"))
+    spam_fb = sum(1 for r in buf if r["etiqueta_correcta"] == "spam")
+    ham_fb  = sum(1 for r in buf if r["etiqueta_correcta"] == "ham")
+
+    return {
+        "feedback_total":           total,
+        "correcciones_reales":      correcciones,   # modelo se equivocó
+        "confirmaciones":           total - correcciones,
+        "feedback_spam":            spam_fb,
+        "feedback_ham":             ham_fb,
+        "umbral_reentrenamiento":   UMBRAL_REENTRENAMIENTO,
+        "reentrenamiento_sugerido": total >= UMBRAL_REENTRENAMIENTO,
+    }
+
+
+@app.get("/feedback/export", tags=["Aprendizaje continuo"])
+def exportar_feedback():
+    """
+    Exporta todo el buffer de feedback como JSON.
+    Úsalo para descargar los datos, ejecutar src/reentrenamiento.py
+    localmente y subir los nuevos .joblib a GitHub.
+    """
+    buf = list(feedback_buffer)
+    return {
+        "total":    len(buf),
+        "registros": buf,
+    }
